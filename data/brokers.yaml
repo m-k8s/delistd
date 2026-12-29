@@ -262,24 +262,15 @@ brokers:
       notes: privacy.department@nielsen.com's auto-reply pointed GDPR/CCPA rights requests to this OneTrust webform, among several other product-specific opt-out links (reply received 2026-08-20).
     - id: liveramp
       name: LiveRamp
-      email: privacy@liveramp.com
+      email: cil@liveramp.com
       website: https://liveramp.com
       opt_out_url: https://liveramp.com/privacy
       region: global
       category: marketing
-      notes: 'On the IAB vendor list. Address kept (2026-12-29): its policy lists names, postal and email addresses and phone numbers. Its privacy page takes emailed requests from 11 countries, each at its own mailbox (for example ukprivacy@liveramp.com or privacy.de@liveramp.com), so the email goes only to people there and everyone else uses the page.'
+      notes: On the IAB vendor list. Its policy lists names, postal and email addresses and phone numbers. privacy@liveramp.com bounced (2026-12-29). Its privacy page gives one mailbox per country; cil@liveramp.com is the one for France, so the email goes only to people there and everyone else uses the page.
       email_countries:
-        - AR
-        - BE
-        - BR
         - FR
-        - DE
-        - IT
-        - NL
-        - "NO"
-        - ES
-        - SE
-        - GB
+      language: fr
       verification: Verifies identity depending on the request type; will not disclose specific information to someone it cannot verify
       response_time: Access and correction requests within 45 days
       sources:

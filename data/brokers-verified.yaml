@@ -181,12 +181,15 @@ brokers:
       notes: Well-known data broker with a published first-party privacy channel.
     - id: liveramp
       name: LiveRamp
-      email: privacy@liveramp.com
+      email: cil@liveramp.com
       website: https://liveramp.com
       opt_out_url: https://liveramp.com/privacy
       region: global
       category: marketing
-      notes: Well-known data broker with a published first-party privacy channel.
+      notes: On the IAB vendor list. Its policy lists names, postal and email addresses and phone numbers. privacy@liveramp.com bounced (2026-12-29). Its privacy page gives one mailbox per country; cil@liveramp.com is the one for France, so the email goes only to people there and everyone else uses the page.
+      email_countries:
+        - FR
+      language: fr
     - id: merkle
       name: Merkle Inc.
       email: DPO@dentsu.com
