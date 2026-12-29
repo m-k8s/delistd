@@ -94,7 +94,7 @@ func (m *Monitor) AttachReply(ctx context.Context, store *history.Store, days in
 	}
 	e := emails[0]
 	e.BrokerID, e.BrokerName, e.ManualMatch = brokerID, target, true
-	profileID, err := store.ResolveProfileForReply(brokerID, append([]string{e.InReplyTo}, e.References...))
+	profileID, err := store.ResolveProfileForReply(brokerID, append([]string{e.InReplyTo}, e.References...), e.ToProfile)
 	if err != nil {
 		profileID = history.DefaultProfileID
 	}

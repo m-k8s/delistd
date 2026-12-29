@@ -233,14 +233,14 @@ func TestResolveProfileForReplyPrefersMessageID(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := s.ResolveProfileForReply("acme", []string{"  <b1@X> ", ""})
+	got, err := s.ResolveProfileForReply("acme", []string{"  <b1@X> ", ""}, "")
 	if err != nil || got != "bob" {
 		t.Errorf("by message id = %q, %v; want bob", got, err)
 	}
-	if _, err := s.ResolveProfileForReply("acme", nil); err != nil {
+	if _, err := s.ResolveProfileForReply("acme", nil, ""); err != nil {
 		t.Errorf("fallback with no refs failed: %v", err)
 	}
-	if got, err := s.ResolveProfileForReply("acme", []string{"<nomatch@x>"}); err != nil || got == "" {
+	if got, err := s.ResolveProfileForReply("acme", []string{"<nomatch@x>"}, ""); err != nil || got == "" {
 		t.Errorf("fallback after unmatched ref = %q, %v", got, err)
 	}
 }
@@ -271,7 +271,7 @@ func TestMoreQueriesFailOnAClosedDatabase(t *testing.T) {
 		"GetFormsWithStatus":     func() error { _, err := s.GetFormsWithStatus("p"); return err },
 		"GetActionItems":         func() error { _, err := s.GetActionItems("p"); return err },
 		"MatchingResponseIDs":    func() error { _, err := s.MatchingResponseIDs("p", "x"); return err },
-		"ResolveProfileForReply": func() error { _, err := s.ResolveProfileForReply("b", []string{"<a@b>"}); return err },
+		"ResolveProfileForReply": func() error { _, err := s.ResolveProfileForReply("b", []string{"<a@b>"}, ""); return err },
 		"CountSentSinceProfiles": func() error { _, err := s.CountSentSinceProfiles([]string{"p"}, now); return err },
 	}
 	for name, call := range calls {

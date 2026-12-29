@@ -22,19 +22,19 @@ func TestResolveProfileForReplyFollowsMessageID(t *testing.T) {
 		}
 	}
 	// the reply quotes alice's message: bob mailed last but does not own it
-	got, err := s.ResolveProfileForReply("spokeo", []string{"", "<other@y>", "aaa@X.example"})
+	got, err := s.ResolveProfileForReply("spokeo", []string{"", "<other@y>", "aaa@X.example"}, "")
 	if err != nil || got != "alice" {
 		t.Fatalf("reply to alice's mail resolved to %q, %v", got, err)
 	}
 	// no usable reference: the most recent sender, as before
-	if got, _ := s.ResolveProfileForReply("spokeo", nil); got != "bob" {
+	if got, _ := s.ResolveProfileForReply("spokeo", nil, ""); got != "bob" {
 		t.Errorf("no refs resolved to %q, want bob", got)
 	}
-	if got, _ := s.ResolveProfileForReply("spokeo", []string{"<nope@z>"}); got != "bob" {
+	if got, _ := s.ResolveProfileForReply("spokeo", []string{"<nope@z>"}, ""); got != "bob" {
 		t.Errorf("unknown ref resolved to %q, want bob", got)
 	}
 	// a message id of another broker's request does not match
-	if got, _ := s.ResolveProfileForReply("acme", []string{"<AAA@x.example>"}); got != DefaultProfileID {
+	if got, _ := s.ResolveProfileForReply("acme", []string{"<AAA@x.example>"}, ""); got != DefaultProfileID {
 		t.Errorf("other broker resolved to %q", got)
 	}
 }

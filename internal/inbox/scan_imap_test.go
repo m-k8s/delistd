@@ -183,3 +183,45 @@ func TestScanAndStoreKeepsOnlyMailThatFollowsARequest(t *testing.T) {
 		})
 	}
 }
+
+// Two profiles wrote to the same broker. An answer that quotes neither request
+// goes to the profile it was sent to, not to the one that wrote last.
+func TestScanAndStoreFilesReplyUnderTheProfileItWasSentTo(t *testing.T) {
+	const janes = "username@example.com" // where the fixture delivers
+	for _, tt := range []struct {
+		name     string
+		profiles map[string]string
+		headers  []string
+		want     string
+	}{
+		{name: "sent to jane", profiles: map[string]string{janes: "jane"}, want: "jane"},
+		{name: "sent to jane, quotes bob's request", profiles: map[string]string{janes: "jane"}, headers: []string{"In-Reply-To: <sent-bob@delistd.example>"}, want: "bob"},
+		{name: "sent to a profile that never wrote", profiles: map[string]string{janes: "kim"}, want: "bob"},
+		{name: "sent to an unknown address", want: "bob"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newIMAPFixture(t, true)
+			now := time.Now()
+			f.DeliverWithHeaders(t, "INBOX", "privacy@acme.example", "Your request", "We have received it.", now, tt.headers...)
+			m := f.connect(t)
+			m.SetProfiles(tt.profiles)
+			store, err := history.NewStore(filepath.Join(t.TempDir(), "history.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = store.Close() }()
+			for id, at := range map[string]time.Time{"jane": now.Add(-2 * time.Hour), "bob": now.Add(-time.Hour)} {
+				if err := store.Add(&history.Record{ProfileID: id, BrokerID: "acme", BrokerName: "Acme", Email: "privacy@acme.example",
+					Template: "gdpr", Status: history.StatusSent, SentAt: at, MessageID: "<sent-" + id + "@delistd.example>"}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := m.ScanAndStore(context.Background(), store, ScanOptions{Days: 7}); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := store.GetBrokerResponses(tt.want, "", false, 10); err != nil || len(got) != 1 {
+				t.Errorf("%s has %d replies (err %v), want 1", tt.want, len(got), err)
+			}
+		})
+	}
+}

@@ -120,3 +120,29 @@ func TestScanThreadsAndListsUnmatched(t *testing.T) {
 		t.Fatalf("stored = %+v", got)
 	}
 }
+
+// Bob wrote to the broker last, but the answer came to Alice's address.
+func TestScanFilesReplyUnderTheProfileItWasSentTo(t *testing.T) {
+	s := testService(t)
+	srv := imaptest.StartWith(t, imaptest.Options{Move: false})
+	cfg, err := config.Load(s.opts.ConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Inbox = srv.Inbox
+	cfg.Profiles[0].Email = "username@example.com" // where the server delivers
+	if err := config.Save(s.opts.ConfigPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	srv.DeliverWithHeaders(t, "INBOX", "privacy@one.example", "Your request", "We have received it.", now)
+	for id, at := range map[string]time.Time{"alice": now.Add(-2 * time.Hour), "bob": now.Add(-time.Hour)} {
+		if err := s.store.Add(&history.Record{ProfileID: id, BrokerID: "one", BrokerName: "One", Email: "privacy@one.example",
+			Template: "gdpr", Status: history.StatusSent, SentAt: at}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out, err := s.scan(context.Background(), emptyInput{}); err != nil || out["new_replies"] != 1 {
+		t.Errorf("scan = %+v, %v, want alice's reply", out, err)
+	}
+}

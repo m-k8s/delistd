@@ -33,6 +33,7 @@ func (s *Service) connectInbox(ctx context.Context) (monitor *inbox.Monitor, pro
 	}
 	ic.AutoArchive = false
 	monitor = inbox.NewMonitor(ic, db.Brokers)
+	monitor.SetProfiles(cfg.ProfilesByAddress())
 	if err := monitor.Connect(ctx); err != nil {
 		return nil, "", false, fmt.Errorf("inbox connection failed; check Delistd's mail settings")
 	}
@@ -56,7 +57,7 @@ func (s *Service) scan(ctx context.Context, _ emptyInput) (map[string]any, error
 	}
 	added := 0
 	for i := range emails {
-		owner, err := s.store.ResolveProfileForReply(emails[i].BrokerID, append([]string{emails[i].InReplyTo}, emails[i].References...))
+		owner, err := s.store.ResolveProfileForReply(emails[i].BrokerID, append([]string{emails[i].InReplyTo}, emails[i].References...), emails[i].ToProfile)
 		if err != nil {
 			return nil, err
 		}

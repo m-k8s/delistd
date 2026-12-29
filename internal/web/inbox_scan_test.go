@@ -90,3 +90,21 @@ func TestReclassifyBackfillsBodies(t *testing.T) {
 		t.Errorf("after backfill = %+v", got)
 	}
 }
+
+// The spouse wrote to the broker last, but the answer came to the first
+// profile's address.
+func TestInboxScanFilesReplyUnderTheProfileItWasSentTo(t *testing.T) {
+	s := withInbox(t, imapServer(t, [3]string{"privacy@spokeo.com", "Your request", "We have received it."}))
+	cfg := *s.getConfig()
+	cfg.Profiles = []config.NamedProfile{
+		{ID: "default", Profile: config.Profile{FirstName: "Jane", LastName: "Doe", Email: "username@example.com"}}, // where the server delivers
+		{ID: "spouse", Profile: config.Profile{FirstName: "Bob", LastName: "Doe", Email: "bob@example.com"}},
+	}
+	s.config.Store(&cfg)
+	sendRecord(t, s, "default", "spokeo", time.Now().Add(-2*time.Hour))
+	sendRecord(t, s, "spouse", "spokeo", time.Now().Add(-time.Hour))
+	do(t, s, http.MethodPost, "/api/inbox/scan", true)
+	if got, _ := s.historyStore.GetBrokerResponses("default", "", false, 10); len(got) != 1 {
+		t.Errorf("default has %d replies, want 1", len(got))
+	}
+}

@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"strings"
 
@@ -174,4 +175,22 @@ func (p Profile) FullName() string {
 		return p.FirstName + " " + p.LastName
 	}
 	return p.FirstName + " " + p.MiddleName + " " + p.LastName
+}
+
+// ProfilesByAddress maps each address a reply can be sent to (a profile's own
+// and the one its requests leave from) to the profile's ID, lower-case. An
+// address that several profiles share says nothing, so it is left out.
+func (c *Config) ProfilesByAddress() map[string]string {
+	owner, shared := map[string]string{}, map[string]bool{}
+	for _, p := range c.GetProfiles() {
+		for _, a := range []string{p.Email, c.EmailForProfile(p).From} {
+			a = strings.ToLower(strings.TrimSpace(a))
+			if id, taken := owner[a]; taken && id != p.ID {
+				shared[a] = true
+			}
+			owner[a] = p.ID
+		}
+	}
+	maps.DeleteFunc(owner, func(a, _ string) bool { return a == "" || shared[a] })
+	return owner
 }

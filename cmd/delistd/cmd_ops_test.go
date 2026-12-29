@@ -598,3 +598,23 @@ email:
 		t.Errorf("sentSince = %d, want 2", n)
 	}
 }
+
+// The spouse wrote to the broker last, but the answer came to the first
+// profile's address.
+func TestMonitorFilesReplyUnderTheProfileItWasSentTo(t *testing.T) {
+	inboxYAML := imapInbox(t, [3]string{"privacy@acme.example", "Your request", "Your request is pending review; we will reply shortly."})
+	e := newCLIEnv(t, "profiles:\n"+
+		"  - {id: default, first_name: Jane, last_name: Doe, email: username@example.com}\n"+ // where the server delivers
+		"  - {id: spouse, first_name: Bob, last_name: Doe, email: bob@example.com}\n"+
+		inboxYAML+"options:\n  send_mode: manual\n")
+	addSent(t, e, "default", "acme", "privacy@acme.example")
+	addSent(t, e, "spouse", "acme", "privacy@acme.example")
+	if out, err := e.run(t, "", "monitor"); err != nil {
+		t.Fatalf("monitor: %v\n%s", err, out)
+	}
+	out, err := e.run(t, "", "--profile", "default", "pipeline", "replies")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out, "Acme Data")
+}

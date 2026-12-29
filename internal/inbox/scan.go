@@ -134,7 +134,7 @@ const (
 
 // RecordReply classifies one broker reply and stores it (see ScanAndStore).
 func RecordReply(store *history.Store, e *Email, reclassify bool) (ClassifiedResponse, ReplyOutcome, error) {
-	profileID, err := store.ResolveProfileForReply(e.BrokerID, append([]string{e.InReplyTo}, e.References...))
+	profileID, err := store.ResolveProfileForReply(e.BrokerID, append([]string{e.InReplyTo}, e.References...), e.ToProfile)
 	if err != nil {
 		profileID = history.DefaultProfileID
 	}

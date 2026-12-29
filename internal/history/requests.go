@@ -278,8 +278,10 @@ func (s *Store) ResolveProfileForBroker(brokerID string) (string, error) {
 // ResolveProfileForReply is ResolveProfileForBroker for a reply that quotes
 // message ids (In-Reply-To plus References): the profile whose request to
 // brokerID carries one of them owns the reply, however many profiles mailed
-// that broker since. Without a match it falls back to the most recent sender.
-func (s *Store) ResolveProfileForReply(brokerID string, refs []string) (string, error) {
+// that broker since. Without a match it is the profile the mail was addressed to
+// (empty when unknown), if that one wrote to the broker, else the most recent
+// sender.
+func (s *Store) ResolveProfileForReply(brokerID string, refs []string, addressed string) (string, error) {
 	var keys []any
 	for _, r := range refs {
 		if r = strings.ToLower(strings.Trim(strings.TrimSpace(r), "<>")); r != "" {
@@ -296,6 +298,15 @@ func (s *Store) ResolveProfileForReply(brokerID string, refs []string) (string, 
 			return normalizeProfileID(id.String), nil
 		case err != sql.ErrNoRows:
 			return "", fmt.Errorf("failed to resolve profile for reply from %q: %w", brokerID, err)
+		}
+	}
+	if addressed != "" {
+		var n int
+		if err := s.queryRow(`SELECT COUNT(*) FROM removal_requests WHERE broker_id = ? AND profile_id = ?`, brokerID, normalizeProfileID(addressed)).Scan(&n); err != nil {
+			return "", fmt.Errorf("failed to resolve profile for reply from %q: %w", brokerID, err)
+		}
+		if n > 0 {
+			return normalizeProfileID(addressed), nil
 		}
 	}
 	return s.ResolveProfileForBroker(brokerID)

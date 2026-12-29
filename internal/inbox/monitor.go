@@ -18,6 +18,7 @@ import (
 	"github.com/drumandbytes/delistd/internal/config"
 	"github.com/drumandbytes/delistd/internal/history"
 	"github.com/drumandbytes/delistd/internal/oauth"
+	"github.com/emersion/go-imap"
 	"github.com/emersion/go-imap/client"
 	"golang.org/x/net/publicsuffix"
 )
@@ -32,6 +33,8 @@ type Monitor struct {
 	// contacted holds the first request to each broker, see LoadContacted; nil
 	// accepts mail from any broker.
 	contacted map[string]time.Time
+	// profiles maps an address mail is sent to to the profile it belongs to.
+	profiles map[string]string
 }
 
 // freeMail domains host unrelated senders, so a broker on one (a gmail.com
@@ -162,6 +165,7 @@ type Email struct {
 	Subject    string
 	Body       string
 	HTMLBody   string
+	ToProfile  string    // the profile whose address the mail was sent to; empty when unknown
 	ReceivedAt time.Time // the Date header: the sender sets it
 	Arrived    time.Time // IMAP INTERNALDATE, set by the server; zero if not fetched
 	BrokerID   string    // set when the sender is a broker we wrote to, or the mail quotes a request we sent
@@ -308,3 +312,23 @@ func (m *Monitor) Disconnect() error {
 }
 
 var errNotConnected = fmt.Errorf("not connected to IMAP server")
+
+// SetProfiles tells the monitor whose address is whose (config.ProfilesByAddress),
+// so a reply that quotes nothing still goes to the profile it was written to.
+func (m *Monitor) SetProfiles(byAddress map[string]string) { m.profiles = byAddress }
+
+// profileOf is the one profile among the recipients, empty for none or several.
+func (m *Monitor) profileOf(recipients ...*imap.Address) string {
+	found := ""
+	for _, r := range recipients {
+		id, ok := m.profiles[strings.ToLower(r.Address())]
+		if !ok || id == found {
+			continue
+		}
+		if found != "" {
+			return ""
+		}
+		found = id
+	}
+	return found
+}
