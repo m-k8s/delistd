@@ -75,6 +75,10 @@
                     <button type="submit" class="btn btn-secondary w-full">Set type</button>
                     <p class="note">Marks the reply reviewed and moves the broker's request to the matching stage.</p>
                 </form>
+                <form action="/api/pipeline/responses/{{.Response.ID}}/dismiss" method="POST" class="mt-4 space-y-2">
+                    <button type="submit" class="btn btn-secondary w-full">Not a broker reply</button>
+                    <p class="note">Hides this email from the lists, the counts and the evidence report. A rescan does not bring it back.</p>
+                </form>
                 {{if or .Response.FormURL .Response.ConfirmURL}}
                 <div class="mt-4 space-y-2">
                     {{if .Response.FormURL}}

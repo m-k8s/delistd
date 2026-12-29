@@ -105,7 +105,7 @@ func (s *Store) ResolveNoData(profileID, brokerID string, reclassified bool) err
 }
 
 func resolveNoData(tx *sql.Tx, profileID, brokerID string, upgrading bool) error {
-	replyRows, err := tx.Query(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE profile_id = ? AND broker_id = ?`, profileID, brokerID)
+	replyRows, err := tx.Query(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND profile_id = ? AND broker_id = ?`, profileID, brokerID)
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func resolveNoData(tx *sql.Tx, profileID, brokerID string, upgrading bool) error
 			return err
 		}
 	}
-	rows, err = tx.Query(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE profile_id = ? AND broker_id = ? AND needs_review = 1`, profileID, brokerID)
+	rows, err = tx.Query(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND profile_id = ? AND broker_id = ? AND needs_review = 1`, profileID, brokerID)
 	if err != nil {
 		return err
 	}

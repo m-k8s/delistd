@@ -136,7 +136,7 @@ func (s *Store) GetFormsWithStatus(profileID string) ([]FormWithStatus, error) {
 		FROM broker_responses br
 		LEFT JOIN pending_tasks pt ON br.broker_id = pt.broker_id AND pt.profile_id = br.profile_id AND pt.task_type IN ('captcha', 'manual_form')
 			AND pt.created_at >= br.created_at
-		WHERE br.profile_id = ? AND br.form_url IS NOT NULL AND br.form_url != ''
+		WHERE br.dismissed = 0 AND br.profile_id = ? AND br.form_url IS NOT NULL AND br.form_url != ''
 		ORDER BY br.created_at DESC, br.id DESC, CASE WHEN pt.status = 'pending' THEN 0 ELSE 1 END, pt.id DESC`,
 		normalizeProfileID(profileID))
 	if err != nil {

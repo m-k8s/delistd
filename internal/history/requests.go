@@ -260,7 +260,7 @@ func (s *Store) MarkFailed(profileID, brokerID, note string) (int64, error) {
 func (s *Store) ResolveProfileForBroker(brokerID string) (string, error) {
 	for _, q := range []string{
 		`SELECT profile_id FROM removal_requests WHERE broker_id = ? ORDER BY sent_at DESC, id DESC LIMIT 1`,
-		`SELECT profile_id FROM broker_responses WHERE broker_id = ? ORDER BY id DESC LIMIT 1`,
+		`SELECT profile_id FROM broker_responses WHERE dismissed = 0 AND broker_id = ? ORDER BY id DESC LIMIT 1`,
 	} {
 		var id sql.NullString
 		err := s.queryRow(q, brokerID).Scan(&id)
@@ -312,7 +312,7 @@ type MessageBroker struct{ ID, Name string }
 func (s *Store) BrokersByMessageID() (map[string]MessageBroker, error) {
 	rows, err := s.query(`SELECT message_id, broker_id, broker_name FROM (
 			SELECT message_id, broker_id, broker_name, 0 AS src, received_at AS at, id FROM broker_responses
-				WHERE message_id <> '' AND broker_id <> ''
+				WHERE dismissed = 0 AND message_id <> '' AND broker_id <> ''
 			UNION ALL
 			SELECT message_id, broker_id, broker_name, 1, sent_at, id FROM removal_requests
 				WHERE message_id IS NOT NULL AND message_id <> '' AND broker_id <> '')

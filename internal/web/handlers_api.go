@@ -270,6 +270,27 @@ func (s *Server) handleAPIResponseType(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/tasks", http.StatusFound)
 }
 
+// handleAPIResponseDismiss is a person saying a stored mail is no broker reply.
+func (s *Server) handleAPIResponseDismiss(w http.ResponseWriter, r *http.Request) {
+	id, ok := urlID(r, "responseID")
+	if !ok {
+		http.Error(w, "Response not found", http.StatusNotFound)
+		return
+	}
+	store := s.store(w, "Database not available")
+	if store == nil {
+		return
+	}
+	switch err := store.SetBrokerResponseDismissed(id, s.activeProfile(r).ID, true); {
+	case errors.Is(err, sql.ErrNoRows):
+		http.Error(w, "Response not found", http.StatusNotFound)
+	case err != nil:
+		http.Error(w, "Could not dismiss the reply: "+err.Error(), http.StatusInternalServerError)
+	default:
+		http.Redirect(w, r, "/pipeline", http.StatusFound)
+	}
+}
+
 const maxScanDays = 365
 
 // formDays reads the optional "days" field (`monitor --days`, `bounces clear

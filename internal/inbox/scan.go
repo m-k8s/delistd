@@ -187,7 +187,7 @@ func RecordReplyForProfile(store *history.Store, e *Email, profileID string, rec
 		}
 	}
 
-	inserted, err := store.AddBrokerResponseIfNew(&history.BrokerResponse{
+	reply := &history.BrokerResponse{
 		ProfileID:    profileID,
 		BrokerID:     e.BrokerID,
 		BrokerName:   e.BrokerName,
@@ -203,11 +203,17 @@ func RecordReplyForProfile(store *history.Store, e *Email, profileID string, rec
 		AsksAdID:     classified.AsksForAdID,
 		MessageID:    e.MessageID,
 		ReceivedAt:   e.ReceivedAt,
-	})
+	}
+	inserted, err := store.AddBrokerResponseIfNew(reply)
 	if err != nil {
 		return classified, ReplySeen, err
 	}
 	if !inserted {
+		if e.ManualMatch { // filed by hand after it was dismissed
+			if err := store.SetBrokerResponseDismissed(reply.ID, reply.ProfileID, false); err != nil {
+				return classified, ReplySeen, err
+			}
+		}
 		if classified.Type == ResponseNoData {
 			err = store.ResolveNoData(profileID, e.BrokerID, true)
 		}

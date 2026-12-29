@@ -71,6 +71,7 @@ var commandParity = map[string]parity{
 	"delistd passphrase set":        {web: []string{"POST /settings/passphrase"}},
 	"delistd pipeline":              {web: []string{"GET /", "GET /pipeline"}},
 	"delistd pipeline requests":     {web: []string{"GET /history"}},
+	"delistd pipeline dismiss":      {web: []string{"POST /api/pipeline/responses/{responseID}/dismiss"}},
 	"delistd pipeline form":         {web: []string{"POST /forms/{brokerID}/complete", "POST /forms/{brokerID}/skip"}},
 	"delistd pipeline reply-adid":   {web: []string{"POST /pipeline/responses/{responseID}/reply-adid"}},
 	"delistd pipeline replies":      {web: []string{"GET /api/pipeline/responses"}},
@@ -97,15 +98,18 @@ var commandParity = map[string]parity{
 // oneSidedFlags are flags of a command the web UI covers that the web UI itself
 // does not offer, each with the reason.
 var oneSidedFlags = map[string]string{
-	"delistd auto --every":                "a custom foreground-loop interval; the web UI offers the intervals that divide a day (schedule.interval_hours)",
-	"delistd confirm --url":               "opens an arbitrary link; the web UI opens only links a stored reply carried",
-	"delistd confirm --validate-domain":   "a safety override; skipping the broker-domain check is never one click in the web UI",
-	"delistd listed --format":             "machine-readable output of the same list; the Brokers page is the readable form",
-	"delistd monitor --watch":             "a long-lived live watch; the web UI scans on demand and the scheduler scans hourly",
-	"delistd pipeline reply-adid --reset": "frees a stuck claim after a timed-out send; a rare repair, not a click in the web UI",
-	"delistd send --list":                 "a one-run list override; Settings > options.broker_list gives the same capability",
-	"delistd pipeline requests --limit":   "the History page shows the newest 1000 requests; the export holds the whole history",
-	"delistd update --url":                "a user-chosen list source is a trust risk; the web UI fetches only the official address",
+	"delistd auto --every":                     "a custom foreground-loop interval; the web UI offers the intervals that divide a day (schedule.interval_hours)",
+	"delistd confirm --url":                    "opens an arbitrary link; the web UI opens only links a stored reply carried",
+	"delistd confirm --validate-domain":        "a safety override; skipping the broker-domain check is never one click in the web UI",
+	"delistd listed --format":                  "machine-readable output of the same list; the Brokers page is the readable form",
+	"delistd monitor --watch":                  "a long-lived live watch; the web UI scans on demand and the scheduler scans hourly",
+	"delistd pipeline reply-adid --reset":      "frees a stuck claim after a timed-out send; a rare repair, not a click in the web UI",
+	"delistd send --list":                      "a one-run list override; Settings > options.broker_list gives the same capability",
+	"delistd pipeline dismiss --not-contacted": "a one-time cleanup of replies stored before scans checked who got a request",
+	"delistd pipeline dismiss --undo":          "takes back a mistaken dismissal; a rare repair, not a click in the web UI",
+	"delistd pipeline replies --dismissed":     "finds the ids for dismiss --undo",
+	"delistd pipeline requests --limit":        "the History page shows the newest 1000 requests; the export holds the whole history",
+	"delistd update --url":                     "a user-chosen list source is a trust risk; the web UI fetches only the official address",
 }
 
 // persistent flags that every command shares are the web UI's profile switch and Settings.

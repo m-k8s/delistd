@@ -42,7 +42,7 @@ func (s *Store) FollowUpOriginal(profileID, brokerID string) (*Record, error) {
 	default:
 		return nil, nil
 	}
-	replies, err := s.queryBrokerResponses(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE profile_id = ? AND broker_id = ?`,
+	replies, err := s.queryBrokerResponses(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND profile_id = ? AND broker_id = ?`,
 		normalizeProfileID(profileID), brokerID)
 	if err != nil {
 		return nil, fmt.Errorf("follow-up check: %w", err)

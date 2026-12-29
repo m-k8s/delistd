@@ -44,13 +44,14 @@ func parseID(s, what string) (int64, error) {
 
 // pipelineActionCmds are the web UI's Action Needed page and reply review, as commands.
 func pipelineActionCmds() []*cobra.Command {
-	return []*cobra.Command{pipelineRequestsCmd(), pipelineRepliesCmd(), pipelineReviewCmd(), pipelineReplyAdIDCmd(), pipelineTasksCmd(), pipelineTaskCmd(), pipelineFormCmd()}
+	return []*cobra.Command{pipelineRequestsCmd(), pipelineRepliesCmd(), pipelineReviewCmd(), pipelineDismissCmd(), pipelineReplyAdIDCmd(), pipelineTasksCmd(), pipelineTaskCmd(), pipelineFormCmd()}
 }
 
 func pipelineRepliesCmd() *cobra.Command {
 	var (
 		replyType   string
 		needsReview bool
+		dismissed   bool
 		search      string
 		limit       int
 	)
@@ -63,7 +64,7 @@ you: unverified senders and low-confidence classifications.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return withProfileStore(func(_ *config.Config, profileID string, store *history.Store) error {
-				rows, total, err := store.QueryBrokerResponses(profileID, history.ResponseQuery{Type: replyType, NeedsReview: needsReview, Search: search, Limit: limit})
+				rows, total, err := store.QueryBrokerResponses(profileID, history.ResponseQuery{Type: replyType, NeedsReview: needsReview, Dismissed: dismissed, Search: search, Limit: limit})
 				if err != nil {
 					return fmt.Errorf("failed to load replies: %w", err)
 				}
@@ -96,6 +97,7 @@ you: unverified senders and low-confidence classifications.`,
 	}
 	cmd.Flags().StringVar(&replyType, "type", "", "only this reply type (success, no_data_held, form_required, confirmation_required, rejected, bounced, unknown ...)")
 	cmd.Flags().BoolVar(&needsReview, "needs-review", false, "only replies held for your review")
+	cmd.Flags().BoolVar(&dismissed, "dismissed", false, "the replies you dismissed instead of the others")
 	cmd.Flags().StringVar(&search, "search", "", "only replies whose broker or subject contains this text")
 	cmd.Flags().IntVar(&limit, "limit", 50, "most replies to list")
 	return cmd
@@ -144,6 +146,72 @@ Find the id with 'delistd pipeline replies --needs-review'.`,
 		},
 	}
 	cmd.Flags().StringVar(&replyType, "type", "", "set the reply's type instead of accepting the classification")
+	return cmd
+}
+
+func pipelineDismissCmd() *cobra.Command {
+	var notContacted, undo bool
+	cmd := &cobra.Command{
+		Use:   "dismiss <reply-id>... | --not-contacted",
+		Short: "Hide stored mail that is not a broker's reply",
+		Long: `Hide mail an inbox scan took for a broker's reply by mistake. It leaves the
+lists, the counts and the evidence report, and a rescan does not bring it back.
+The mail in your inbox is not touched, and the broker's request keeps its stage.
+
+--not-contacted picks every reply from a broker you never sent a request to,
+shows them and asks first. --undo takes a dismissal back; find the ids with
+'delistd pipeline replies --dismissed'.`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if notContacted == (len(args) > 0) || (notContacted && undo) {
+				return errors.New("give reply ids (with --undo to take a dismissal back), or --not-contacted alone")
+			}
+			ids := make([]int64, len(args))
+			for i, a := range args {
+				id, err := parseID(a, "reply")
+				if err != nil {
+					return err
+				}
+				ids[i] = id
+			}
+			return withProfileStore(func(_ *config.Config, profileID string, store *history.Store) error {
+				if notContacted {
+					rows, _, err := store.QueryBrokerResponses(profileID, history.ResponseQuery{NotContacted: true, Limit: -1})
+					if err != nil {
+						return fmt.Errorf("failed to load replies: %w", err)
+					}
+					if len(rows) == 0 {
+						fmt.Println("No replies from brokers you never sent a request to.")
+						return nil
+					}
+					for _, r := range rows {
+						fmt.Printf("#%-5d %-26s %s  %s\n", r.ID, r.BrokerName, r.ReceivedAt.Format("2006-01-02"), r.EmailSubject)
+						ids = append(ids, r.ID)
+					}
+					if !confirmDelete(false, fmt.Sprintf("\nDismiss these %d?", len(ids))) {
+						fmt.Println("Nothing dismissed.")
+						return nil
+					}
+				}
+				for _, id := range ids {
+					err := store.SetBrokerResponseDismissed(id, profileID, !undo)
+					if errors.Is(err, sql.ErrNoRows) {
+						return fmt.Errorf("no reply #%d for this profile", id)
+					}
+					if err != nil {
+						return err
+					}
+				}
+				if undo {
+					fmt.Printf("✅ Restored %d\n", len(ids))
+				} else {
+					fmt.Printf("✅ Dismissed %d\n", len(ids))
+				}
+				return nil
+			})
+		},
+	}
+	cmd.Flags().BoolVar(&notContacted, "not-contacted", false, "every reply from a broker you never sent a request to")
+	cmd.Flags().BoolVar(&undo, "undo", false, "take the dismissal back")
 	return cmd
 }
 

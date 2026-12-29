@@ -118,11 +118,11 @@ func (s *Store) oneBrokerResponse(what, query string, args ...any) (*BrokerRespo
 	return r, nil
 }
 
-// GetBrokerResponseByID returns the reply, or nil when it does not exist or
-// belongs to another profile.
+// GetBrokerResponseByID returns the reply, or nil when it does not exist, was
+// dismissed or belongs to another profile.
 func (s *Store) GetBrokerResponseByID(id int64, profileID string) (*BrokerResponse, error) {
 	return s.oneBrokerResponse("get broker response",
-		`SELECT `+brokerResponseCols+` FROM broker_responses WHERE id = ? AND profile_id = ?`, id, normalizeProfileID(profileID))
+		`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND id = ? AND profile_id = ?`, id, normalizeProfileID(profileID))
 }
 
 // FindBrokerResponseBySubject returns the stored copy of one reply, matched the
@@ -132,7 +132,7 @@ func (s *Store) GetBrokerResponseByID(id int64, profileID string) (*BrokerRespon
 // subject, after any exact match, so a rescan doesn't store it twice.
 func (s *Store) FindBrokerResponseBySubject(profileID, brokerID, subject string, receivedAt time.Time) (*BrokerResponse, error) {
 	return s.oneBrokerResponse("find broker response",
-		`SELECT `+brokerResponseCols+` FROM broker_responses WHERE profile_id = ? AND broker_id = ? AND email_subject = ?
+		`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND profile_id = ? AND broker_id = ? AND email_subject = ?
 			AND (received_at = ? OR received_at IS NULL) ORDER BY received_at IS NULL LIMIT 1`,
 		normalizeProfileID(profileID), brokerID, subject, receivedAt)
 }
@@ -247,7 +247,7 @@ func (s *Store) applyReplyStatus(r *BrokerResponse, responseType string) error {
 		return nil
 	}
 	var newer int
-	if err := s.queryRow(`SELECT COUNT(*) FROM broker_responses WHERE profile_id = ? AND broker_id = ? AND id != ? AND received_at > ?`,
+	if err := s.queryRow(`SELECT COUNT(*) FROM broker_responses WHERE dismissed = 0 AND profile_id = ? AND broker_id = ? AND id != ? AND received_at > ?`,
 		r.ProfileID, r.BrokerID, r.ID, r.ReceivedAt).Scan(&newer); err != nil || newer > 0 {
 		return err
 	}
@@ -258,19 +258,19 @@ func (s *Store) applyReplyStatus(r *BrokerResponse, responseType string) error {
 // reclassification: a full re-scan processes the whole shared inbox no matter
 // which profile the caller has open.
 func (s *Store) GetAllBrokerResponses() ([]BrokerResponse, error) {
-	return s.queryBrokerResponses(`SELECT ` + brokerResponseCols + ` FROM broker_responses ORDER BY created_at DESC, id DESC`)
+	return s.queryBrokerResponses(`SELECT ` + brokerResponseCols + ` FROM broker_responses WHERE dismissed = 0 ORDER BY created_at DESC, id DESC`)
 }
 
 // GetBrokerResponsesForExport returns a profile's replies with bodies, oldest
 // first, for `delistd export`.
 func (s *Store) GetBrokerResponsesForExport(profileID string) ([]BrokerResponse, error) {
-	return s.queryBrokerResponses(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE profile_id = ? ORDER BY received_at ASC, id ASC`, normalizeProfileID(profileID))
+	return s.queryBrokerResponses(`SELECT `+brokerResponseCols+` FROM broker_responses WHERE dismissed = 0 AND profile_id = ? ORDER BY received_at ASC, id ASC`, normalizeProfileID(profileID))
 }
 
 // GetBrokerResponses lists a profile's newest replies, without bodies,
 // optionally of one type or only those needing review.
 func (s *Store) GetBrokerResponses(profileID, responseType string, needsReview bool, limit int) ([]BrokerResponse, error) {
-	where, args := "profile_id = ?", []any{normalizeProfileID(profileID)}
+	where, args := "dismissed = 0 AND profile_id = ?", []any{normalizeProfileID(profileID)}
 	if responseType != "" {
 		where += " AND response_type = ?"
 		args = append(args, responseType)
@@ -283,7 +283,7 @@ func (s *Store) GetBrokerResponses(profileID, responseType string, needsReview b
 
 // GetResponseStats counts a profile's replies by type.
 func (s *Store) GetResponseStats(profileID string) (map[string]int, error) {
-	rows, err := s.query(`SELECT response_type, COUNT(*) FROM broker_responses WHERE profile_id = ? GROUP BY response_type`, normalizeProfileID(profileID))
+	rows, err := s.query(`SELECT response_type, COUNT(*) FROM broker_responses WHERE dismissed = 0 AND profile_id = ? GROUP BY response_type`, normalizeProfileID(profileID))
 	if err != nil {
 		return nil, fmt.Errorf("failed to query response stats: %w", err)
 	}
@@ -305,4 +305,19 @@ func (s *Store) GetResponseStats(profileID string) (map[string]int, error) {
 func (s *Store) SetBrokerResponseAsksAdID(id int64, profileID string, asks bool) error {
 	_, err := s.exec(`UPDATE broker_responses SET asks_ad_id = ? WHERE id = ? AND profile_id = ?`, boolInt(asks), id, normalizeProfileID(profileID))
 	return err
+}
+
+// SetBrokerResponseDismissed is a person saying a stored mail is not a broker's
+// reply, or taking that back. The row stays, so a rescan does not store the mail
+// again. The broker's request keeps its stage. sql.ErrNoRows when no such reply
+// exists for the profile.
+func (s *Store) SetBrokerResponseDismissed(id int64, profileID string, dismissed bool) error {
+	result, err := s.exec(`UPDATE broker_responses SET dismissed = ? WHERE id = ? AND profile_id = ?`, boolInt(dismissed), id, normalizeProfileID(profileID))
+	if err != nil {
+		return fmt.Errorf("failed to dismiss broker response: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n > 0 {
+		return err
+	}
+	return sql.ErrNoRows
 }

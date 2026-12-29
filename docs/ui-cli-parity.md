@@ -27,6 +27,7 @@ The web UI is available in 35 languages (footer picker, else the browser's langu
 | What needs you: forms, tasks, replies to review | `pipeline tasks`, `pipeline task <id> complete\|skip`, `pipeline form <broker> complete\|skip` | Tasks, Forms |
 | Answer a broker that asks for a mobile advertising ID | `pipeline reply-adid <id> [--label] [--send]` | Response review, "Reply with advertising ID" |
 | Read stored replies, accept a held one, or set its type by hand | `pipeline replies`, `pipeline review <id> [--type]` | Pipeline, response review |
+| Hide mail that is not a broker's reply | `pipeline dismiss <id>...` | Response review, "Not a broker reply" |
 | Open the confirmation links brokers emailed | `confirm --broker\|--pending\|--dry-run` | Pipeline: "Open it for me" on a reply, "Open the waiting confirmation links" |
 | Delete failed send records, or all history / account marks | `history delete-failed`, `history clear [--what]` | Settings, Danger Zone |
 | Check the mail settings work | `test-email [--to]` | Setup wizard, test email step |
@@ -75,5 +76,7 @@ The language picker is in the footer on every page. There is also `/healthz` for
 | `auto --every` | CLI only | A custom foreground-loop interval. The web UI offers the intervals that divide a day (`schedule.interval_hours`) |
 | `send --list` | CLI only | A one-run list override. Settings (`options.broker_list`) gives the same capability |
 | `listed --format json` | CLI only | Machine-readable form of the same list; the Brokers page is the readable one |
+| `pipeline dismiss --not-contacted` | CLI only | A one-time cleanup of replies stored before scans checked who got a request |
+| `pipeline dismiss --undo`, `pipeline replies --dismissed` | CLI only | Takes back a mistaken dismissal. A rare repair, so not a web button |
 | `pipeline requests --limit` | CLI only | The History page shows the newest 1000 requests, the export holds the whole history |
 | The CLI's own output language | CLI only | English only; letters follow the broker's and the authority's language on both surfaces |

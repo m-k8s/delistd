@@ -192,3 +192,55 @@ func TestTestEmail(t *testing.T) {
 		t.Error("a rejected login should fail")
 	}
 }
+
+func TestPipelineDismiss(t *testing.T) {
+	e := newCLIEnv(t, oneProfile)
+	var kept, stray int64
+	e.seedHistory(t, func(s *history.Store) {
+		if err := s.Add(sentRecord("acme", history.StatusSent)); err != nil {
+			t.Fatal(err)
+		}
+		a := &history.BrokerResponse{ProfileID: "default", BrokerID: "acme", BrokerName: "Acme Data", ResponseType: "pending", EmailSubject: "Received", ReceivedAt: time.Now()}
+		b := &history.BrokerResponse{ProfileID: "default", BrokerID: "globex", BrokerName: "Globex", ResponseType: "unknown", EmailSubject: "Newsletter", ReceivedAt: time.Now()}
+		for _, r := range []*history.BrokerResponse{a, b} {
+			if err := s.AddBrokerResponse(r); err != nil {
+				t.Fatal(err)
+			}
+		}
+		kept, stray = a.ID, b.ID
+	})
+	run := func(stdin string, args ...string) string {
+		t.Helper()
+		out, err := e.run(t, stdin, append([]string{"pipeline"}, args...)...)
+		if err != nil {
+			t.Fatalf("pipeline %v: %v\n%s", args, err, out)
+		}
+		return out
+	}
+
+	// the bulk form shows what it would hide, and hides nothing without a yes
+	out := run("n\n", "dismiss", "--not-contacted")
+	mustContain(t, out, "Globex", "Newsletter", "Nothing dismissed")
+	if strings.Contains(out, "Acme Data") {
+		t.Errorf("offered a reply from a broker that got a request:\n%s", out)
+	}
+	mustContain(t, run("", "replies"), "Globex", "Acme Data")
+
+	mustContain(t, run("y\n", "dismiss", "--not-contacted"), "Dismissed 1")
+	if out := run("", "replies"); strings.Contains(out, "Globex") || !strings.Contains(out, "Acme Data") {
+		t.Errorf("after the bulk dismissal:\n%s", out)
+	}
+	mustContain(t, run("", "replies", "--dismissed"), "Globex")
+	mustContain(t, run("", "dismiss", "--not-contacted"), "No replies")
+
+	run("", "dismiss", "--undo", itoa(int(stray)))
+	mustContain(t, run("", "replies"), "Globex")
+	run("", "dismiss", itoa(int(kept)), itoa(int(stray)))
+	mustContain(t, run("", "replies"), "No replies match")
+
+	for _, bad := range [][]string{{}, {"999"}, {"abc"}, {"--not-contacted", "1"}, {"--not-contacted", "--undo"}} {
+		if out, err := e.run(t, "y\n", append([]string{"pipeline", "dismiss"}, bad...)...); err == nil {
+			t.Errorf("dismiss %v succeeded:\n%s", bad, out)
+		}
+	}
+}

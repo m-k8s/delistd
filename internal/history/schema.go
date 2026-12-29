@@ -23,6 +23,7 @@ var addedColumns = []string{
 	`ALTER TABLE pending_tasks ADD COLUMN opened_at DATETIME`,
 	`ALTER TABLE broker_responses ADD COLUMN unverified INTEGER NOT NULL DEFAULT 0`, // sender not vouched for when stored; reclassify keeps it under review. Rows stored before this column read as verified and cannot be backfilled
 	`ALTER TABLE broker_responses ADD COLUMN reviewed INTEGER NOT NULL DEFAULT 0`,   // a person confirmed it; reclassify must not re-flag it
+	`ALTER TABLE broker_responses ADD COLUMN dismissed INTEGER NOT NULL DEFAULT 0`,  // a person said it is not a broker's reply; every read but the dedupe skips it
 	`ALTER TABLE broker_responses ADD COLUMN asks_ad_id INTEGER NOT NULL DEFAULT 0`, // the broker asked for a mobile advertising ID; set at classification
 	`ALTER TABLE broker_responses ADD COLUMN message_id TEXT NOT NULL DEFAULT ''`,   // the reply's own Message-ID, so a later reply in its thread finds the broker
 	`ALTER TABLE broker_responses ADD COLUMN email_body TEXT`,                       // queried everywhere but missing from the first schema
@@ -90,6 +91,7 @@ CREATE TABLE IF NOT EXISTS broker_responses (
 	needs_review INTEGER DEFAULT 0,
 	unverified INTEGER NOT NULL DEFAULT 0,
 	reviewed INTEGER NOT NULL DEFAULT 0,
+	dismissed INTEGER NOT NULL DEFAULT 0,
 	asks_ad_id INTEGER NOT NULL DEFAULT 0,
 	message_id TEXT NOT NULL DEFAULT '',
 	received_at DATETIME,

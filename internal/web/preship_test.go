@@ -283,3 +283,26 @@ func TestSetReplyTypeRejectsBadInput(t *testing.T) {
 		t.Errorf("a rejected request changed the reply: %+v", got)
 	}
 }
+
+func TestDismissReplyFromReviewPage(t *testing.T) {
+	s := smokeServer(t)
+	resp := &history.BrokerResponse{ProfileID: "default", BrokerID: "spokeo", BrokerName: "Spokeo", ResponseType: "unknown",
+		EmailFrom: "news@spokeo.com", EmailSubject: "Newsletter", ReceivedAt: time.Now()}
+	if err := s.historyStore.AddBrokerResponse(resp); err != nil {
+		t.Fatal(err)
+	}
+	page := fmt.Sprintf("/pipeline/responses/%d", resp.ID)
+	action := "/api" + page + "/dismiss"
+	if body := do(t, s, http.MethodGet, page, false).Body.String(); !strings.Contains(body, `action="`+action+`"`) {
+		t.Error("the review page has no dismiss button")
+	}
+	if rec := post(t, s, action, nil); rec.Code != http.StatusFound {
+		t.Fatalf("dismiss: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(t, s, http.MethodGet, page, false); rec.Code != http.StatusNotFound {
+		t.Errorf("a dismissed reply still opens: %d", rec.Code)
+	}
+	if rec := post(t, s, "/api/pipeline/responses/999/dismiss", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("missing reply: %d, want 404", rec.Code)
+	}
+}

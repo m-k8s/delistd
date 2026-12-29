@@ -86,11 +86,18 @@ type ResponseQuery struct {
 	Search      string
 	Limit       int
 	Offset      int
+	// Dismissed lists the replies a person dismissed instead of the others.
+	Dismissed bool
+	// NotContacted keeps replies from brokers that never got a request.
+	NotContacted bool
 }
 
 func responseWhere(profileID string, q ResponseQuery) (string, []any) {
-	where := "profile_id = ?"
-	args := []any{normalizeProfileID(profileID)}
+	where := "profile_id = ? AND dismissed = ?"
+	args := []any{normalizeProfileID(profileID), boolInt(q.Dismissed)}
+	if q.NotContacted {
+		where += " AND NOT EXISTS (SELECT 1 FROM removal_requests rr WHERE rr.broker_id = broker_responses.broker_id)"
+	}
 	if q.Type != "" {
 		where += " AND response_type = ?"
 		args = append(args, q.Type)

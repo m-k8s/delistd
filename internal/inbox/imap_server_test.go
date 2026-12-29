@@ -488,6 +488,21 @@ func TestUnmatchedListAndAttach(t *testing.T) {
 		}
 	}
 
+	// filing a dismissed reply by hand takes the dismissal back
+	for _, r := range all {
+		if err := store.SetBrokerResponseDismissed(r.ID, "jane", true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.DeliverWithHeaders(t, "INBOX", "noreply@onetrust.com", "Your request", "Thanks, we are looking into it.", now,
+		"Message-ID: <reply-2@onetrust.com>")
+	if _, err := m.AttachReply(context.Background(), store, 7, "reply-2@onetrust.com", "acme"); err != nil {
+		t.Fatalf("attach a dismissed reply: %v", err)
+	}
+	if got, _ := store.GetBrokerResponses("jane", "", false, 10); len(got) != 1 {
+		t.Errorf("attached reply still dismissed: %+v", got)
+	}
+
 	// the platform's next mail replies to the attached one, and finds the broker
 	threads, _ := store.BrokersByMessageID()
 	if threads["reply-2@onetrust.com"].ID != "acme" {
