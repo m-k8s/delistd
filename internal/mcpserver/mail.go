@@ -49,6 +49,7 @@ func (s *Service) scan(ctx context.Context, _ emptyInput) (map[string]any, error
 	}
 	defer func() { _ = monitor.Disconnect() }()
 	monitor.LoadThreads(s.store)
+	monitor.LoadContacted(s.store)
 	emails, err := monitor.FetchBrokerEmails(ctx, 30)
 	if err != nil {
 		return nil, fmt.Errorf("could not fetch broker replies")

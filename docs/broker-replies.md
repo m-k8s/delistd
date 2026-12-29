@@ -23,7 +23,7 @@ review-status file here.
 
 **Minimal letters.** With `options.minimal_details` on, letters carry only name, email and country, so expect more "we need more information to find you" replies. Answer those by hand with the extra detail the broker asks for; that is the intended trade-off, not a broker fault.
 
-**Replies from another domain.** A reply is matched to a broker by its sender's domain first, then by a subdomain of it (`mg.mailer.intelius.com` for `intelius.com`). The nearest indexed parent wins, and shared platforms such as `hubspot.com` own no subdomains.
+**Replies from another domain.** A reply is matched to a broker by its sender's domain first, then by a subdomain of it (`mg.mailer.intelius.com` for `intelius.com`). The nearest indexed parent wins, and shared platforms such as `hubspot.com` own no subdomains. Only brokers you sent a request to count, and only mail dated no earlier than a day before the first one: the catalog lists companies you may also have an account with (LinkedIn, OpenAI), whose ordinary mail is not a reply.
 
 A privacy platform or helpdesk (OneTrust, Zendesk, Jira) answering from its own domain is matched through the `Message-ID` it quotes in `In-Reply-To` or `References`: the broker is the one whose request carried that id. The quoted id is how the reply was found, so a success or "no data held" from such a sender still needs a passing `dmarc` or `dkim` result, or it is held for review.
 

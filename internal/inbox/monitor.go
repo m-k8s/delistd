@@ -29,6 +29,9 @@ type Monitor struct {
 	brokers map[string]broker.Broker         // by the domain mail comes from; by full address for a free-mail broker
 	stop    func() bool                      // cancels the ctx watcher that closes the connection; see Connect
 	threads map[string]history.MessageBroker // known Message-ID -> broker, see LoadThreads
+	// contacted holds the first request to each broker, see LoadContacted; nil
+	// accepts mail from any broker.
+	contacted map[string]time.Time
 }
 
 // freeMail domains host unrelated senders, so a broker on one (a gmail.com
@@ -104,6 +107,33 @@ func (m *Monitor) LoadThreads(store *history.Store) {
 	m.threads = threads
 }
 
+// LoadContacted reads which brokers we wrote to, so mail from any other company
+// in the catalog (a social network or an AI service the user has an account
+// with) is not taken for a reply. A failure is logged and leaves every broker
+// accepted.
+func (m *Monitor) LoadContacted(store *history.Store) {
+	first, err := store.FirstSuccessfulSendTimes()
+	if err != nil {
+		log.Printf("Warning: failed to load the brokers contacted, accepting mail from all of them: %v", err)
+		return
+	}
+	m.contacted = first
+}
+
+// contactedSlack allows for a request recorded after it left: mark-sent dates a
+// letter sent by hand when the person records it, not when it went out.
+const contactedSlack = 24 * time.Hour
+
+// mayAnswer reports whether mail received at that time can answer a request to
+// the broker.
+func (m *Monitor) mayAnswer(brokerID string, received time.Time) bool {
+	if m.contacted == nil {
+		return true
+	}
+	first, ok := m.contacted[brokerID]
+	return ok && !received.Before(first.Add(-contactedSlack))
+}
+
 // threadBroker finds the broker of the request that e quotes in In-Reply-To
 // or References. Only someone who saw our Message-ID can quote it.
 func (m *Monitor) threadBroker(e *Email) (history.MessageBroker, bool) {
@@ -134,7 +164,7 @@ type Email struct {
 	HTMLBody   string
 	ReceivedAt time.Time // the Date header: the sender sets it
 	Arrived    time.Time // IMAP INTERNALDATE, set by the server; zero if not fetched
-	BrokerID   string    // set when the sender is a known broker, or the mail quotes a request we sent
+	BrokerID   string    // set when the sender is a broker we wrote to, or the mail quotes a request we sent
 	BrokerName string
 	// ThreadMatched is set when the broker was found only through a quoted
 	// Message-ID because the sender's domain is not the broker's (a helpdesk or

@@ -197,10 +197,22 @@ func (s *Store) CountSentSinceProfiles(profileIDs []string, since time.Time) (in
 // LastSuccessfulSendTimes returns each broker's latest send that went out or
 // may have.
 func (s *Store) LastSuccessfulSendTimes(profileID string) (map[string]time.Time, error) {
-	rows, err := s.query(`SELECT broker_id, MAX(sent_at) FROM removal_requests WHERE profile_id = ? AND status IN (?, ?) GROUP BY broker_id`,
+	return s.sendTimes(`SELECT broker_id, MAX(sent_at) FROM removal_requests WHERE profile_id = ? AND status IN (?, ?) GROUP BY broker_id`,
 		normalizeProfileID(profileID), string(StatusSent), string(StatusUnconfirmed))
+}
+
+// FirstSuccessfulSendTimes returns each broker's earliest send that went out or
+// may have, over all profiles: the inbox it is checked against may be shared.
+func (s *Store) FirstSuccessfulSendTimes() (map[string]time.Time, error) {
+	return s.sendTimes(`SELECT broker_id, MIN(sent_at) FROM removal_requests WHERE status IN (?, ?) GROUP BY broker_id`,
+		string(StatusSent), string(StatusUnconfirmed))
+}
+
+// sendTimes runs a query for broker id and send time pairs.
+func (s *Store) sendTimes(query string, args ...any) (map[string]time.Time, error) {
+	rows, err := s.query(query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query last send times: %w", err)
+		return nil, fmt.Errorf("failed to query send times: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -209,14 +221,14 @@ func (s *Store) LastSuccessfulSendTimes(profileID string) (map[string]time.Time,
 		var id string
 		var text sql.NullString
 		if err := rows.Scan(&id, &text); err != nil {
-			return nil, fmt.Errorf("failed to scan last send time: %w", err)
+			return nil, fmt.Errorf("failed to scan send time: %w", err)
 		}
 		if !text.Valid {
 			continue
 		}
 		t, err := parseSQLiteTime(text.String)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse last send time %q for broker %q: %w", text.String, id, err)
+			return nil, fmt.Errorf("failed to parse send time %q for broker %q: %w", text.String, id, err)
 		}
 		out[id] = t
 	}

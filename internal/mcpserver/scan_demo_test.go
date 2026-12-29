@@ -70,7 +70,8 @@ func TestDemoSendNeverSends(t *testing.T) {
 
 // A privacy platform answers from its own domain. scan_inbox attributes the
 // reply that quotes our Message-ID; list_unmatched_replies only lists the one
-// that quotes nothing, and changes nothing.
+// that quotes nothing, and changes nothing. A broker's mail from before our
+// first request to it is no reply.
 func TestScanThreadsAndListsUnmatched(t *testing.T) {
 	s := testService(t)
 	srv := imaptest.StartWith(t, imaptest.Options{Move: false})
@@ -87,9 +88,15 @@ func TestScanThreadsAndListsUnmatched(t *testing.T) {
 		"Message-ID: <threaded@onetrust.example>", "In-Reply-To: <sent-1@delistd.example>")
 	srv.DeliverWithHeaders(t, "INBOX", "noreply@onetrust.com", "Privacy request received", "Thanks, we are looking into it.", now,
 		"Message-ID: <loose@onetrust.com>")
-	if err := s.store.Add(&history.Record{ProfileID: "alice", BrokerID: "one", BrokerName: "One", Email: "privacy@one.example",
-		Template: "gdpr", Status: history.StatusSent, SentAt: now.Add(-time.Hour), MessageID: "<sent-1@delistd.example>"}); err != nil {
-		t.Fatal(err)
+	srv.DeliverWithHeaders(t, "INBOX", "news@two.example", "Please confirm your new device", "Hello.", now.Add(-72*time.Hour))
+	for _, r := range []history.Record{
+		{BrokerID: "one", BrokerName: "One", Email: "privacy@one.example", MessageID: "<sent-1@delistd.example>"},
+		{BrokerID: "two", BrokerName: "Two", Email: "privacy@two.example", MessageID: "<sent-2@delistd.example>"},
+	} {
+		r.ProfileID, r.Template, r.Status, r.SentAt = "alice", "gdpr", history.StatusSent, now.Add(-time.Hour)
+		if err := s.store.Add(&r); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	out, err := s.listUnmatched(context.Background(), emptyInput{})

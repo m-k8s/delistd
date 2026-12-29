@@ -44,6 +44,7 @@ type ScanResult struct {
 func (m *Monitor) ScanAndStore(ctx context.Context, store *history.Store, opt ScanOptions) (ScanResult, error) {
 	var res ScanResult
 	m.LoadThreads(store)
+	m.LoadContacted(store)
 	// One fetch of the configured folder serves both scans: it keeps mail from
 	// a broker or matching an account request, then each scan takes its share.
 	matcher, err := loadAccountMatcher(store, opt.Days)

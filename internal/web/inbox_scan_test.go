@@ -38,6 +38,9 @@ func TestInboxScanFindsReplies(t *testing.T) {
 		[3]string{"dpo@acme.example", "Your request", "Please complete our opt-out form at https://acme.example/optout"},
 		[3]string{"friend@example.com", "Lunch?", "Tomorrow?"},
 	))
+	for _, id := range []string{"spokeo", "acme-eu"} {
+		sendRecord(t, s, "default", id, time.Now().Add(-time.Hour))
+	}
 
 	rec := do(t, s, http.MethodPost, "/api/inbox/scan", true)
 	body := rec.Body.String()

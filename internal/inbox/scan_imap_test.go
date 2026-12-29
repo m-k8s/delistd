@@ -12,13 +12,25 @@ import (
 	"github.com/drumandbytes/delistd/internal/history"
 )
 
-func scanStore(t *testing.T, platform, to string) *history.Store {
+// brokerStore is a history with a request to acme.
+func brokerStore(t *testing.T) *history.Store {
 	t.Helper()
 	store, err := history.NewStore(filepath.Join(t.TempDir(), "history.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
+	if err := store.Add(&history.Record{ProfileID: "jane", BrokerID: "acme", BrokerName: "Acme", Email: "privacy@acme.example",
+		Template: "gdpr", Status: history.StatusSent, SentAt: time.Now().Add(-time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	return store
+}
+
+// scanStore is brokerStore plus an account deletion request.
+func scanStore(t *testing.T, platform, to string) *history.Store {
+	t.Helper()
+	store := brokerStore(t)
 	if err := store.AddAccountRequest(&history.AccountRequest{ProfileID: "jane", PlatformID: platform, To: to, Subject: "s", Body: "b",
 		Method: history.AccountMailSMTP, Status: "sent", SentAt: time.Now().Add(-time.Hour)}); err != nil {
 		t.Fatal(err)
@@ -59,12 +71,7 @@ func TestScanAndStoreWithoutAccountRequestsFetchesOnce(t *testing.T) {
 	f := newIMAPFixture(t, true)
 	f.Deliver(t, "INBOX", "privacy@acme.example", "Re: Erasure request", "Your data has been deleted.")
 	m := f.connect(t)
-	store, err := history.NewStore(filepath.Join(t.TempDir(), "history.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = store.Close() }()
-	res, err := m.ScanAndStore(context.Background(), store, ScanOptions{Days: 7})
+	res, err := m.ScanAndStore(context.Background(), brokerStore(t), ScanOptions{Days: 7})
 	if err != nil || len(res.New) != 1 || res.AccountReplies != 0 || f.Searches() != 1 {
 		t.Fatalf("res %+v, err %v, searches %d", res, err, f.Searches())
 	}
@@ -121,5 +128,58 @@ func TestScanAndStoreArchiveFolderIsNotScannedForAccountReplies(t *testing.T) {
 	}
 	if f.Searches() != 2 {
 		t.Errorf("searches = %d, want 2 (inbox + archive)", f.Searches())
+	}
+}
+
+// The catalog lists companies people also have accounts with, so a broker's
+// domain alone does not make a mail a reply: it must follow a request.
+func TestScanAndStoreKeepsOnlyMailThatFollowsARequest(t *testing.T) {
+	now := time.Now()
+	sent := func(brokerID string, status history.Status, at time.Time) history.Record {
+		return history.Record{ProfileID: "jane", BrokerID: brokerID, BrokerName: brokerID, Email: "privacy@" + brokerID + ".example",
+			Template: "gdpr", Status: status, SentAt: at, MessageID: "<sent-" + brokerID + "@delistd.example>"}
+	}
+	for _, tt := range []struct {
+		name     string
+		requests []history.Record
+		headers  []string
+		want     int
+	}{
+		{name: "never contacted", requests: []history.Record{sent("globex", history.StatusSent, now.Add(-72*time.Hour))}, want: 0},
+		{name: "request failed", requests: []history.Record{sent("acme", history.StatusFailed, now.Add(-72*time.Hour))}, want: 0},
+		{name: "older than the first request", requests: []history.Record{sent("acme", history.StatusSent, now)}, want: 0},
+		{name: "after the first request", requests: []history.Record{sent("acme", history.StatusSent, now.Add(-72*time.Hour))}, want: 1},
+		{name: "between two requests", requests: []history.Record{
+			sent("acme", history.StatusSent, now.Add(-72*time.Hour)), sent("acme", history.StatusSent, now)}, want: 1},
+		{name: "unconfirmed request", requests: []history.Record{sent("acme", history.StatusUnconfirmed, now.Add(-72*time.Hour))}, want: 1},
+		{name: "marked sent hours after the reply", requests: []history.Record{sent("acme", history.StatusSent, now.Add(-40*time.Hour))}, want: 1},
+		{name: "quotes a request to another broker", requests: []history.Record{sent("globex", history.StatusSent, now.Add(-72*time.Hour))},
+			headers: []string{"In-Reply-To: <sent-globex@delistd.example>"}, want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newIMAPFixture(t, true)
+			f.DeliverWithHeaders(t, "INBOX", "news@acme.example", "Your privacy settings", "Please confirm your new device.", now.Add(-48*time.Hour), tt.headers...)
+			m := f.connect(t)
+			store, err := history.NewStore(filepath.Join(t.TempDir(), "history.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = store.Close() }()
+			for _, r := range tt.requests {
+				if err := store.Add(&r); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			res, err := m.ScanAndStore(context.Background(), store, ScanOptions{Days: 7})
+			if err != nil || len(res.New) != tt.want {
+				t.Fatalf("stored %d replies (err %v), want %d", len(res.New), err, tt.want)
+			}
+			// what the scan leaves out can still be filed by hand
+			left, err := m.Unmatched(context.Background(), store, 7)
+			if err != nil || len(left) != 1-tt.want {
+				t.Errorf("unmatched lists %d mails (err %v), want %d", len(left), err, 1-tt.want)
+			}
+		})
 	}
 }

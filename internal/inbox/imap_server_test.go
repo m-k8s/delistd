@@ -188,9 +188,11 @@ func TestScanAndStoreArchives(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = store.Close() }()
-			if err := store.Add(&history.Record{ProfileID: "jane", BrokerID: "acme", BrokerName: "Acme", Email: "privacy@acme.example",
-				Template: "gdpr", Status: history.StatusSent, SentAt: time.Now()}); err != nil {
-				t.Fatal(err)
+			for _, id := range []string{"acme", "globex"} {
+				if err := store.Add(&history.Record{ProfileID: "jane", BrokerID: id, BrokerName: id, Email: "privacy@" + id + ".example",
+					Template: "gdpr", Status: history.StatusSent, SentAt: time.Now()}); err != nil {
+					t.Fatal(err)
+				}
 			}
 
 			res, err := m.ScanAndStore(context.Background(), store, ScanOptions{Days: 7, IncludeArchive: true})
@@ -203,8 +205,8 @@ func TestScanAndStoreArchives(t *testing.T) {
 			if f.Count(t, "INBOX") != before-2 || f.Count(t, "Delistd") != 2 {
 				t.Errorf("INBOX %d (was %d), Delistd %d", f.Count(t, "INBOX"), before, f.Count(t, "Delistd"))
 			}
-			if jane, _ := store.GetBrokerResponses("jane", "", false, 10); len(jane) != 1 || jane[0].BrokerID != "acme" {
-				t.Errorf("acme reply not attributed to jane: %+v", jane)
+			if jane, _ := store.GetBrokerResponses("jane", "", false, 10); len(jane) != 2 {
+				t.Errorf("replies not attributed to jane: %+v", jane)
 			}
 
 			// A rescan reads the archive folder and finds the same replies again.

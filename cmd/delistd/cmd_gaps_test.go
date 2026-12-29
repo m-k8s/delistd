@@ -347,6 +347,8 @@ func TestMonitorExtras(t *testing.T) {
 	}
 	cfg := "profiles:\n" + profile("default", "username", port(a)) + profile("spouse", "username2", port(b)) + "options:\n  send_mode: manual\n"
 	e := newCLIEnv(t, cfg)
+	addSent(t, e, "default", "acme", "privacy@acme.example")
+	addSent(t, e, "spouse", "globex", "dpo@globex.example")
 	out, err := e.run(t, "", "monitor")
 	if err != nil {
 		t.Fatalf("monitor: %v\n%s\n%s", err, out, cfg)

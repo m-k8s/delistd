@@ -54,6 +54,7 @@ func TestMonitor(t *testing.T) {
 	)
 	e := newCLIEnv(t, relayConfig(rl, inboxYAML))
 	addSent(t, e, "default", "acme", "privacy@acme.example")
+	addSent(t, e, "default", "globex", "dpo@globex.example")
 
 	out, err := e.run(t, "", "monitor", "--days", "3")
 	if err != nil {

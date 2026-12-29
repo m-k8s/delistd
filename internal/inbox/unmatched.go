@@ -51,6 +51,7 @@ func (m *Monitor) unmatchedKeep(store *history.Store, days int) (func(Email) boo
 // Nothing is stored.
 func (m *Monitor) Unmatched(ctx context.Context, store *history.Store, days int) ([]Email, error) {
 	m.LoadThreads(store)
+	m.LoadContacted(store)
 	keep, err := m.unmatchedKeep(store, days)
 	if err != nil {
 		return nil, err
@@ -76,6 +77,7 @@ func (m *Monitor) AttachReply(ctx context.Context, store *history.Store, days in
 		return ClassifiedResponse{}, fmt.Errorf("unknown broker %q", brokerID)
 	}
 	m.LoadThreads(store)
+	m.LoadContacted(store)
 	keep, err := m.unmatchedKeep(store, days)
 	if err != nil {
 		return ClassifiedResponse{}, err
