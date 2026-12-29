@@ -8274,6 +8274,7 @@ brokers:
       region: eu
       category: marketing
       notes: French list broker marketing a B2C file built from partners' e-commerce, sweepstake and co-registration data; has an online rights portal (access, erasure, objection) plus the DPO mailbox.
+      language: fr
       parent: MKD Groupe
       sources:
         - https://mkdgroupe.com/mentions-legales/
@@ -13156,6 +13157,7 @@ brokers:
       region: eu
       category: marketing
       notes: Sells B2B and B2C data files from partner databases. Its policy accepts requests by email or post and asks for a copy of ID. The page does not mention Cartegie.
+      language: fr
       parent: IDAIA
       sources:
         - https://www.easyfichiers.com/fr/politique-de-donnees-personnelles
@@ -13560,6 +13562,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.mv-group.fr/politique-de-confidentialite/ (2026-12-21). Evidence it sells or rents personal data: https://www.mv-group.fr/expertises/megabases/'
+      language: fr
     - id: clean-energy-consulting
       name: Clean Energy Consulting
       email: info@cleanenergycons.com
@@ -13618,6 +13621,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.marketespace.fr/vie-privee/ (2026-12-21). Evidence it sells or rents personal data: https://www.marketespace.fr/vie-privee/'
+      language: fr
     - id: prisma-media
       name: Prisma Media
       email: dpo@prismamedia.com
@@ -13625,6 +13629,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.prismamedia.com/espace-confidentialite/ (2026-12-21). Evidence it sells or rents personal data: https://www.prismamedia.com/espace-confidentialite/. On the IAB vendor list. Address kept (2026-12-29): its policy lists names, postal and email addresses and phone numbers and takes requests at this address.'
+      language: fr
     - id: tresor-du-patrimoine
       name: Trésor du Patrimoine
       email: rgpd@tresordupatrimoine.fr
@@ -13632,6 +13637,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.tresordupatrimoine.fr/content/82-reglement-general-sur-la-protection-des-donnees (2026-12-21). Evidence it sells or rents personal data: https://www.tresordupatrimoine.fr/content/82-reglement-general-sur-la-protection-des-donnees'
+      language: fr
     - id: isoskele
       name: ISOSKELE
       email: droits@isoskele.fr
@@ -13639,6 +13645,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://isoskele.fr/politique-de-confidentialite/ (2026-12-21). Evidence it sells or rents personal data: https://isoskele.fr/politique-de-confidentialite/'
+      language: fr
     - id: assurland
       name: Assurland
       email: donneespersonnelles@assurland.com
@@ -13646,6 +13653,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.assurland.com/donnees-personnelles.html (2026-12-21). Evidence it sells or rents personal data: https://www.assurland.com/donnees-personnelles.html'
+      language: fr
     - id: weendeal
       name: Weendeal
       email: rgpd@weendeal.com
@@ -13660,6 +13668,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.habitatpresto.com/mentions-legales (2026-12-21). Evidence it sells or rents personal data: https://www.habitatpresto.com/mentions-legales'
+      language: fr
     - id: oneline-ag
       name: ONELINE AG (Win4Win)
       email: management@win4win.ch
@@ -14228,6 +14237,7 @@ brokers:
       region: eu
       category: marketing
       notes: 'Address published at https://www.cleverbigdata.com/politique-de-confidentialite/ (2026-12-22): the policy gives dpo@cleverbigdata.com for access, erasure and removal from its distribution base; a request form is at https://www.cleverbigdata.com/gestion-de-vos-donnees-personnelles/. Paris-based; rents prospect files under GDPR.'
+      language: fr
     - id: kerko
       name: KERKO Technologies, Inc. (Kerko)
       email: info@kerko.com
