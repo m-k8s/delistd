@@ -5223,7 +5223,12 @@ platforms:
     notes: "Privacy policy page with per-country PDFs (Germany, Austria, Spain and more). Use the contact details in the PDF for your country."
     sources:
       - https://n26.com/en-eu/privacy-policy
-    researched: "2026-11-28"
+      - https://support.n26.com/en-es/account-and-personal-details/miscellaneous/why-pwc-audit-letter
+    researched: "2027-01-02"
+    email:
+      address: dpo@n26.com
+      needs: [account_email]
+      verified: "2027-01-02"
   - id: klarna
     name: "Klarna"
     category: finance
@@ -6001,7 +6006,11 @@ platforms:
     notes: "Privacy portal listing the right to have data deleted in some cases. Email the data protection officer at dpo@binance.com. Exchange regulation requires keeping some identity and transaction records."
     sources:
       - https://www.binance.com/en/about-legal/privacy-portal
-    researched: "2026-11-28"
+    researched: "2027-01-02"
+    email:
+      address: dpo@binance.com
+      needs: [account_email]
+      verified: "2027-01-02"
   - id: kraken
     name: "Kraken"
     category: finance
@@ -19305,3 +19314,96 @@ platforms:
     sources:
       - https://inwi.ma/fr/cgu
     researched: "2026-12-05"
+  - id: yomoni
+    name: "Yomoni"
+    category: finance
+    countries: [FR]
+    request_url: https://www.yomoni.fr/legal/politique-confidentialite
+    notes: "French online savings manager. Check that no contract is still open before you close the account. The policy asks for a signed copy of an ID with each request."
+    sources:
+      - https://www.yomoni.fr/legal/politique-confidentialite
+    researched: "2027-01-02"
+    email:
+      address: dpo@yomoni.fr
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: fdj
+    name: "FDJ"
+    category: gaming
+    countries: [FR]
+    delete_url: https://www.fdj.fr/comment-resilier-une-offre-comment-cloturer-mon-compte
+    request_url: https://www.fdj.fr/charte-vie-privee
+    notes: "French national lottery. Withdraw your balance first. Player data is kept for six years after the account is closed."
+    sources:
+      - https://www.fdj.fr/charte-vie-privee
+      - https://www.fdj.fr/comment-resilier-une-offre-comment-cloturer-mon-compte
+    researched: "2027-01-02"
+    email:
+      address: dpo@lfdj.com
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: yoopies
+    name: "Yoopies"
+    category: other
+    countries: [FR]
+    request_url: https://yoopies.fr
+    notes: "French childcare and home-help marketplace. The privacy policy (PDF linked in the footer) names this address and may ask you to prove your identity."
+    sources:
+      - https://yoopies.fr
+    researched: "2027-01-02"
+    email:
+      address: dpo@yoopies.fr
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: wecasa
+    name: "Wecasa"
+    category: other
+    countries: [FR]
+    request_url: https://www.wecasa.fr/page/politique-confidentialite
+    notes: "French home-services platform. The privacy policy takes requests at this general address."
+    sources:
+      - https://www.wecasa.fr/page/politique-confidentialite
+    researched: "2027-01-02"
+    email:
+      address: bonjour@wecasa.fr
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: direct-medical
+    name: "Direct Médical"
+    category: shopping
+    countries: [FR]
+    request_url: https://www.directmedical.fr/en-savoir-plus/mentions-legales
+    notes: "French medical equipment shop. This is the customer service address in the legal notice, not a dedicated privacy contact; the notice asks for a signed copy of an ID."
+    sources:
+      - https://www.directmedical.fr/en-savoir-plus/mentions-legales
+    researched: "2027-01-02"
+    email:
+      address: service-client@directmedical.fr
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: chargemap
+    name: "Chargemap"
+    category: travel
+    countries: [FR]
+    delete_url: https://support.chargemap.com/l/en/article/y56y789a7c-untitled-article-en
+    request_url: https://support.chargemap.com/l/en/article/y56y789a7c-untitled-article-en
+    notes: "EV charging app. You can delete the account at the bottom of your profile page, then confirm by email; the charging contract ends with it. The address is the support one."
+    sources:
+      - https://support.chargemap.com/l/en/article/y56y789a7c-untitled-article-en
+    researched: "2027-01-02"
+    email:
+      address: support@chargemap.com
+      needs: [account_email]
+      verified: "2027-01-02"
+  - id: ivao
+    name: "IVAO"
+    category: gaming
+    request_url: https://wiki.ivao.aero/en/home/ivao/confidential-information-protection-policy
+    notes: "Flight simulation network. The address comes from its confidential information policy; it is not labelled as a data protection contact."
+    sources:
+      - https://wiki.ivao.aero/en/home/ivao/confidential-information-protection-policy
+    researched: "2027-01-02"
+    email:
+      address: legal@ivao.aero
+      needs: [account_email]
+      verified: "2027-01-02"
